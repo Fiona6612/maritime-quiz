@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalinga Maritime Heritage Quiz</title>
+    
+    <!-- Importing Fonts: Cinzel for headers (Historical feel), Merriweather for body (Readability) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Merriweather:ital,wght@0,300;0,400;0,700;1,400&display=swap" rel="stylesheet">
+
+    <style>
+        /* --- CSS VARIABLES & RESET --- */
+        :root {
+            --bg-deep-navy: #0f2a36;
+            --bg-dark-brown: #3b2a1e;
+            --accent-gold: #c2a25a;
+            --accent-gold-glow: rgba(194, 162, 90, 0.6);
+            --text-sand: #f4e9d8;
+            --text-muted: #aabebd;
+            --correct-green: #2e7d32;
+            --wrong-red: #c62828;
+            
+            --font-heading: 'Cinzel', serif;
+            --font-body: 'Merriweather', serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-deep-navy);
+            color: var(--text-sand);
+            font-family: var(--font-body);
+            height: 100vh;
+            overflow: hidden; /* Prevent scroll bars during animations */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        /* --- BACKGROUND EFFECTS --- */
+        .background-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* Simulating a map/route texture with radial gradients */
+        .map-texture {
+            background: 
+                radial-gradient(circle at 20% 30%, var(--bg-dark-brown) 0%, transparent 20%),
+                radial-gradient(circle at 80% 70%, var(--bg-dark-brown) 0%, transparent 25%),
+                linear-gradient(to bottom, var(--bg-deep-navy), #162e3b);
+            opacity: 0.4;
+        }
+
+        /* SVG Pattern for decorative elements */
+        .svg-overlay {
+            background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23c2a25a' fill-opacity='0.05'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+        }
+
+        /* Floating Boat Silhouette Animation */
+        .boat-container {
+            position: absolute;
+            bottom: 10%;
+            right: 10%;
+            width: 150px;
+            height: 150px;
+            opacity: 0.15;
+            animation: float 6s ease-in-out infinite;
+            pointer-events: none;
+            filter: drop-shadow(0 0 10px var(--accent-gold-glow));
+        }
+
+        .boat-svg {
+            width: 100%;
+            height: 100%;
+            fill: var(--accent-gold);
+        }
+
+        /* --- MAIN CONTAINER --- */
+        .app-container {
+            position: relative;
+            z-index: 10;
+            width: 90%;
+            max-width: 700px;
+            background: rgba(15, 42, 54, 0.85); /* Semi-transparent backing */
+            border: 2px solid var(--accent-gold);
+            border-radius: 12px;
+            padding: 2.5rem;
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.5), inset 0 0 20px rgba(194, 162, 90, 0.1);
+            backdrop-filter: blur(5px);
+            text-align: center;
+            transition: opacity 0.5s ease;
+        }
+
+        /* Decorative corners */
+        .app-container::before, .app-container::after {
+            content: '';
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            border: 3px solid var(--accent-gold);
+            transition: all 0.3s ease;
+        }
+        .app-container::before { top: 10px; left: 10px; border-right: none; border-bottom: none; }
+        .app-container::after { bottom: 10px; right: 10px; border-left: none; border-top: none; }
+
+        /* --- TYPOGRAPHY --- */
+        h1 {
+            font-family: var(--font-heading);
+            font-size: 2.2rem;
+            color: var(--accent-gold);
+            margin-bottom: 0.5rem;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.6);
+            letter-spacing: 1px;
+        }
+
+        p.subtitle {
+            font-size: 1.1rem;
+            color: var(--text-muted);
+            margin-bottom: 2rem;
+            font-style: italic;
+        }
+
+        /* --- SECTIONS (SCREENS) --- */
+        .screen {
+            display: none; /* Hidden by default */
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+        
+        .screen.active {
+            display: block;
+            opacity: 1;
+            animation: fadeIn 0.8s ease-out;
+        }
+
+        /* --- BUTTONS --- */
+        .btn {
+            display: inline-block;
+            padding: 15px 30px;
+            font-family: var(--font-heading);
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--text-sand);
+            background: transparent;
+            border: 2px solid var(--accent-gold);
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            position: relative;
+            overflow: hidden;
+            margin-top: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn:hover {
+            background: var(--accent-gold);
+            color: var(--bg-deep-navy);
+            box-shadow: 0 0 15px var(--accent-gold-glow), 0 5px 15px rgba(0,0,0,0.4);
+            transform: translateY(-3px);
+        }
+
+        .btn:active {
+            transform: translateY(1px);
+        }
+
+        /* --- QUIZ SPECIFIC STYLES --- */
+        .question-box {
+            margin-bottom: 2rem;
+        }
+
+        .question-text {
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            line-height: 1.4;
+        }
+
+        .options-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .option-btn {
+            text-align: left;
+            background: rgba(59, 42, 30, 0.6); /* Dark brown with opacity */
+            border: 1px solid #5a4535;
+            padding: 15px 20px;
+            border-radius: 8px;
+            color: var(--text-sand);
+            font-family: var(--font-body);
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            border-color: var(--accent-gold);
+            background: rgba(59, 42, 30, 0.9);
+            transform: translateX(5px);
+        }
+
+        /* Feedback States */
+        .option-btn.correct {
+            background-color: var(--correct-green) !important;
+            border-color: #4caf50 !important;
+            color: white;
+            box-shadow: 0 0 10px rgba(46, 125, 50, 0.5);
+        }
+
+        .option-btn.wrong {
+            background-color: var(--wrong-red) !important;
+            border-color: #e53935 !important;
+            color: white;
+            opacity: 0.7;
+        }
+
+        .option-btn:disabled {
+            cursor: default;
+            transform: none;
+        }
+
+        /* Progress Indicator */
+        .progress-bar-container {
+            width: 100%;
+            height: 4px;
+            background: rgba(255,255,255,0.1);
+            margin-bottom: 2rem;
+            border-radius: 2px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: var(--accent-gold);
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+
+        /* --- RESULT SCREEN --- */
+        .score-display {
+            font-size: 1.5rem;
+            margin: 2rem 0;
+            font-family: var(--font-heading);
+        }
+        
+        .score-number {
+            color: var(--accent-gold);
+            font-size: 2.5rem;
+            display: block;
+            margin: 10px 0;
+            text-shadow: 0 0 10px var(--accent-gold-glow);
+        }
+
+        .result-message {
+            font-size: 1.1rem;
+            color: var(--text-muted);
+            margin-bottom: 2rem;
+        }
+
+        /* --- ANIMATIONS --- */
+        @keyframes float {
+            0% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-15px) rotate(2deg); }
+            100% { transform: translateY(0px) rotate(0deg); }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* --- RESPONSIVE --- */
+        @media (max-width: 600px) {
+            h1 { font-size: 1.8rem; }
+            .app-container { padding: 1.5rem; width: 95%; }
+            .boat-container { width: 100px; height: 100px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Background Layers -->
+    <div class="background-layer map-texture"></div>
+    <div class="background-layer svg-overlay"></div>
+    
+    <!-- Decorative Boat -->
+    <div class="boat-container">
+        <!-- Simple SVG Boat Silhouette -->
+        <svg class="boat-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+            <path d="M10,60 Q30,90 90,60 L85,45 L15,45 Z" />
+            <path d="M20,45 L20,10 L50,45 Z" /> <!-- Sail -->
+            <path d="M55,45 L55,20 L80,45 Z" /> <!-- Second Sail -->
+            <line x1="20" y1="10" x2="20" y2="60" stroke="currentColor" stroke-width="2"/>
+            <line x1="55" y1="20" x2="55" y2="60" stroke="currentColor" stroke-width="2"/>
+        </svg>
+    </div>
+
+    <!-- Main App Container -->
+    <main class="app-container">
+        
+        <!-- 1. Start Screen -->
+        <section id="start-screen" class="screen active">
+            <header>
+                <h1>Kalinga Maritime<br>Heritage Quiz</h1>
+                <p class="subtitle">Sail through Odisha’s ancient trade legacy</p>
+            </header>
+            <div style="margin-top: 3rem;">
+                <button class="btn" onclick="startQuiz()">Start Voyage</button>
+            </div>
+        </section>
+
+        <!-- 2. Quiz Section -->
+        <section id="quiz-screen" class="screen">
+            <div class="progress-bar-container">
+                <div id="progress-fill" class="progress-fill"></div>
+            </div>
+
+            <div class="question-box">
+                <p id="question-text" class="question-text">Question goes here...</p>
+                <div id="options-container" class="options-grid">
+                    <!-- Options generated by JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. Final Screen -->
+        <section id="result-screen" class="screen">
+            <h1>Voyage Complete</h1>
+            <div class="score-display">
+                You got <span id="score-number" class="score-number">0</span> out of 3 correct!
+            </div>
+            <p id="result-message" class="result-message">May the winds forever fill your sails.</p>
+            <button class="btn" onclick="restartQuiz()">Set Sail Again</button>
+        </section>
+
+    </main>
+
+    <script>
+        // --- QUIZ DATA ---
+        const questions = [
+            {
+                question: "The ancient region of Kalinga is mainly located in which present-day Indian state?",
+                options: [
+                    "West Bengal",
+                    "Odisha",
+                    "Andhra Pradesh"
+                ],
+                correct: 1 // Index of correct answer (0-based)
+            },
+            {
+                question: "What does the Boita Bandana festival celebrate?",
+                options: [
+                    "Harvest season",
+                    "Worship of rivers",
+                    "Ancient maritime trade voyages of Kalinga sailors"
+                ],
+                correct: 2
+            },
+            {
+                question: "During ancient times, Kalinga traders traveled to which region for trade?",
+                options: [
+                    "Europe",
+                    "Southeast Asia (like Bali, Java, Sumatra)",
+                    "Africa only"
+                ],
+                correct: 1
+            }
+        ];
+
+        // --- STATE VARIABLES ---
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let isProcessing = false; // Prevents double clicks
+
+        // --- DOM ELEMENTS ---
+        const startScreen = document.getElementById('start-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultScreen = document.getElementById('result-screen');
+        
+        const questionTextEl = document.getElementById('question-text');
+        const optionsContainerEl = document.getElementById('options-container');
+        const progressFillEl = document.getElementById('progress-fill');
+        const scoreNumberEl = document.getElementById('score-number');
+        const resultMessageEl = document.getElementById('result-message');
+
+        // --- FUNCTIONS ---
+
+        // 1. Start Game
+        function startQuiz() {
+            currentQuestionIndex = 0;
+            score = 0;
+            switchScreen(startScreen, quizScreen);
+            loadQuestion();
+        }
+
+        // 2. Load Question
+        function loadQuestion() {
+            isProcessing = false;
+            
+            // Update Progress Bar
+            const progressPercent = ((currentQuestionIndex) / questions.length) * 100;
+            progressFillEl.style.width = `${progressPercent}%`;
+
+            const currentQ = questions[currentQuestionIndex];
+            
+            // Set Text with fade effect
+            questionTextEl.style.opacity = 0;
+            setTimeout(() => {
+                questionTextEl.innerText = currentQ.question;
+                questionTextEl.style.opacity = 1;
+            }, 200);
+
+            // Generate Options
+            optionsContainerEl.innerHTML = ''; // Clear previous
+            
+            currentQ.options.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                btn.classList.add('option-btn');
+                btn.innerText = opt;
+                btn.onclick = () => handleAnswerSelection(index, btn);
+                optionsContainerEl.appendChild(btn);
+            });
+        }
+
+        // 3. Handle Answer
+        function handleAnswerSelection(selectedIndex, btnElement) {
+            if (isProcessing) return; // Block multiple clicks
+            isProcessing = true;
+
+            const currentQ = questions[currentQuestionIndex];
+            const correctIndex = currentQ.correct;
+            const allButtons = optionsContainerEl.querySelectorAll('.option-btn');
+
+            // Disable all buttons immediately
+            allButtons.forEach(btn => btn.disabled = true);
+
+            // Check correctness
+            if (selectedIndex === correctIndex) {
+                score++;
+                btnElement.classList.add('correct'); // Turn Green
+                playSound('correct');
+            } else {
+                btnElement.classList.add('wrong'); // Turn Red
+                // Highlight the correct one
+                allButtons[correctIndex].classList.add('correct');
+                playSound('wrong');
+            }
+
+            // Wait 1.5 seconds then move next
+            setTimeout(() => {
+                nextQuestion();
+            }, 1500);
+        }
+
+        // 4. Next Question Logic
+        function nextQuestion() {
+            currentQuestionIndex++;
+            
+            if (currentQuestionIndex < questions.length) {
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        // 5. Show Results
+        function showResults() {
+            // Fill final progress bar
+            progressFillEl.style.width = '100%';
+            
+            scoreNumberEl.innerText = score;
+            
+            // Dynamic Message based on score
+            if (score === 3) {
+                resultMessageEl.innerText = "Perfect! A true master of the Kalinga seas.";
+            } else if (score === 2) {
+                resultMessageEl.innerText = "Well done! You know the tides of history well.";
+            } else {
+                resultMessageEl.innerText = "The ancient waters hold many secrets yet to be discovered.";
+            }
+
+            switchScreen(quizScreen, resultScreen);
+        }
+
+        // 6. Restart
+        function restartQuiz() {
+            startQuiz();
+        }
+
+        // Utility: Screen Transition
+        function switchScreen(fromScreen, toScreen) {
+            fromScreen.classList.remove('active');
+            
+            // Small delay to allow fade out if we wanted a complex transition, 
+            // but for simplicity we swap display via class logic in CSS
+            setTimeout(() => {
+                fromScreen.style.display = 'none';
+                toScreen.style.display = 'block';
+                // Trigger reflow
+                void toScreen.offsetWidth; 
+                toScreen.classList.add('active');
+            }, 500);
+        }
+
+        // Simple sound placeholder (visual feedback is primary, but this structure allows for expansion)
+        function playSound(type) {
+            // In a real app, you might play Audio objects here.
+            // For this specific request, we rely on visual cues (Green/Red).
+        }
+
+    </script>
+</body>
+</html>
